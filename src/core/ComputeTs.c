@@ -1185,10 +1185,11 @@ void _ComputeTs(int snapshot)
             SFR_GAL[R_ct] = SMOOTHED_SFR_GAL[i_smoothed_heating];
             // X-rays use the luminosity grid. The Lyman channel uses the SSP photon-rate equivalent
             // SFR in cohort mode and native SFR otherwise.
-            XRAY_SFR_GAL[R_ct] = xray_luminosity_needed
-                                   ? xray_luminosity_to_sfr_density(SMOOTHED_XRAY_LUMINOSITY_GAL[i_smoothed_heating],
-                                                                    xray_galaxy_transport_reference(&run_globals.params.physics))
-                                   : SFR_GAL[R_ct];
+            XRAY_SFR_GAL[R_ct] =
+              xray_luminosity_needed
+                ? xray_luminosity_to_sfr_density(SMOOTHED_XRAY_LUMINOSITY_GAL[i_smoothed_heating],
+                                                 xray_galaxy_transport_reference(&run_globals.params.physics))
+                : SFR_GAL[R_ct];
             {
               XAGN_soft[R_ct] = agn_soft_needed ? SMOOTHED_AGN_soft[i_smoothed_heating] : 0.0;
               XAGN_hard[R_ct] = agn_hard_needed ? SMOOTHED_AGN_hard[i_smoothed_heating] : 0.0;

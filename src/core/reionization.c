@@ -12,8 +12,8 @@
 #include "ComputeTs.h"
 #include "XRayHeatingFunctions.h"
 #include "find_HII_bubbles.h"
-#include "meraxes.h"
 #include "imf_radiation.h"
+#include "meraxes.h"
 #include "misc_tools.h"
 #include "read_grids.h"
 #include "reionization.h"
@@ -2779,8 +2779,10 @@ void save_reion_input_grids(int snapshot)
                   UnitTime_in_s * SEC_PER_YEAR / SOLAR_MASS);
   write_grid_float("weighted_sfr", grid, file_id, fspace_id, memspace_id, dcpl_id);
   if (run_globals.params.physics.Flag_IMF_transition) {
-    H5LTset_attribute_string(file_id, "weighted_sfr", "quantity", "escaped ionizing photon rate in equivalent SFR units");
-    H5LTset_attribute_string(file_id, "stars", "quantity", "cumulative escaped ionizing photons in equivalent formed mass");
+    H5LTset_attribute_string(
+      file_id, "weighted_sfr", "quantity", "escaped ionizing photon rate in equivalent SFR units");
+    H5LTset_attribute_string(
+      file_id, "stars", "quantity", "cumulative escaped ionizing photons in equivalent formed mass");
   }
 
 #if USE_MINI_HALOS

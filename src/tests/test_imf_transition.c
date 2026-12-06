@@ -1,7 +1,7 @@
 #define _MAIN
+#include "core/imf_transition.h"
 #include <math.h>
 #include <stdio.h>
-#include "core/imf_transition.h"
 
 static int check(int condition, const char* name)
 {

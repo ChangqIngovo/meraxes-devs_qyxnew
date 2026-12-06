@@ -1,9 +1,9 @@
 #include <assert.h>
 
 #include "galaxies.h"
+#include "imf_radiation.h"
 #include "magnitudes.h"
 #include "meraxes.h"
-#include "imf_radiation.h"
 #include "misc_tools.h"
 #include "tree_flags.h"
 #include "virial_properties.h"

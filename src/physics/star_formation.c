@@ -10,8 +10,12 @@
 #include "star_formation.h"
 #include "supernova_feedback.h"
 
-static void backfill_ghost_star_formation(galaxy_t* gal, double m_stars, double sfr, double metallicity,
-                                          int birth_snapshot, int snapshot)
+static void backfill_ghost_star_formation(galaxy_t* gal,
+                                          double m_stars,
+                                          double sfr,
+                                          double metallicity,
+                                          int birth_snapshot,
+                                          int snapshot)
 {
   int age_bin = snapshot - birth_snapshot;
 #ifdef CALC_MAGS

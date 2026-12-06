@@ -432,8 +432,8 @@ void _find_HII_bubbles(const int snapshot)
     Gamma_R_prefactor *= (units->UnitMass_in_g / units->UnitTime_in_s) / PROTONMASS * ReionNionPhotPerBary;
     Gamma_R_prefactor_BH = Gamma_R_prefactor;
     // The cohort grid carries the instantaneous escaped ionizing rate.
-    double J_21_from_rate = Gamma_R_prefactor * PLANCK * 1e21 / (4.0 * M_PI) *
-                            ReionGammaHaloBias * run_globals.params.physics.ReionAlphaUV;
+    double J_21_from_rate =
+      Gamma_R_prefactor * PLANCK * 1e21 / (4.0 * M_PI) * ReionGammaHaloBias * run_globals.params.physics.ReionAlphaUV;
     J_21_aux_constant = (float)(Gamma_R_prefactor * PLANCK * 1e21 / (4.0 * M_PI) * ReionGammaHaloBias / sfr_timescale *
                                 run_globals.params.physics.ReionAlphaUV);
     J_21_aux_constant_BH = (float)(Gamma_R_prefactor_BH * PLANCK * 1e21 / (4.0 * M_PI) * ReionGammaHaloBias /
@@ -502,8 +502,8 @@ void _find_HII_bubbles(const int snapshot)
               // Update J_21 continuously if ReionUVBFlag = 2
               if (flag_ReionUVBFlag == 2) {
                 J_21_at_ionization[i_real] = run_globals.params.physics.Flag_IMF_transition
-                  ? (float)(((float*)weighted_sfr_filtered)[i_padded] * J_21_from_rate)
-                  : ((float*)stars_filtered)[i_padded] * J_21_aux_constant;
+                                               ? (float)(((float*)weighted_sfr_filtered)[i_padded] * J_21_from_rate)
+                                               : ((float*)stars_filtered)[i_padded] * J_21_aux_constant;
 #if USE_MINI_HALOS
                 J_21_at_ionization[i_real] += ((float*)starsIII_filtered)[i_padded] * J_21_auxIII_constant;
 #endif
@@ -539,8 +539,8 @@ void _find_HII_bubbles(const int snapshot)
             // Set J_21 at new ionization if ReionUVBFlag = 1 (const J_21)
             if (flag_ReionUVBFlag == 1) {
               J_21_at_ionization[i_real] = run_globals.params.physics.Flag_IMF_transition
-                ? (float)(((float*)weighted_sfr_filtered)[i_padded] * J_21_from_rate)
-                : ((float*)stars_filtered)[i_padded] * J_21_aux_constant;
+                                             ? (float)(((float*)weighted_sfr_filtered)[i_padded] * J_21_from_rate)
+                                             : ((float*)stars_filtered)[i_padded] * J_21_aux_constant;
 #if USE_MINI_HALOS
               J_21_at_ionization[i_real] += ((float*)starsIII_filtered)[i_padded] * J_21_auxIII_constant;
 #endif

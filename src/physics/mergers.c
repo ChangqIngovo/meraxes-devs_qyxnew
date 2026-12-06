@@ -1,11 +1,11 @@
 #include <math.h>
 
 #include "blackhole_feedback.h"
+#include "core/imf_radiation.h"
+#include "core/imf_transition.h"
 #include "core/magnitudes.h"
 #include "core/misc_tools.h"
 #include "meraxes.h"
-#include "core/imf_transition.h"
-#include "core/imf_radiation.h"
 #include "mergers.h"
 #include "star_formation.h"
 #include "supernova_feedback.h"

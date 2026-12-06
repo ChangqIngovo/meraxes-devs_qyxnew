@@ -13,14 +13,14 @@
 #include "supernova_feedback.h"
 
 static void update_sn_reservoirs(galaxy_t* gal,
-                                        double m_reheat,
-                                        double m_eject,
-                                        double m_recycled,
-                                        double m_recycled_III,
-                                        double m_recycled_II,
-                                        double m_remnant,
-                                        double new_metals,
-                                        double stellar_metal_loss)
+                                 double m_reheat,
+                                 double m_eject,
+                                 double m_recycled,
+                                 double m_recycled_III,
+                                 double m_recycled_II,
+                                 double m_remnant,
+                                 double new_metals,
+                                 double stellar_metal_loss)
 {
   double metallicity;
   double retained_fraction;
@@ -115,8 +115,8 @@ void update_reservoirs_from_sn_feedback(galaxy_t* gal,
                                         double m_remnant,
                                         double new_metals)
 {
-  update_sn_reservoirs(gal, m_reheat, m_eject, m_recycled, m_recycled_III, m_recycled_II, m_remnant,
-                       new_metals, new_metals);
+  update_sn_reservoirs(
+    gal, m_reheat, m_eject, m_recycled, m_recycled_III, m_recycled_II, m_remnant, new_metals, new_metals);
 }
 
 static double imf_reference_energy(void)
@@ -385,19 +385,26 @@ void delayed_supernova_feedback(galaxy_t* gal, int snapshot)
 #endif
 
   // update the baryonic reservoirs
-  update_sn_reservoirs(gal, m_reheat, m_eject, m_recycled, m_recycled_III, m_recycled_II, m_remnant,
-                       new_metals, new_metals - pop2_gross_metals + birth_metals);
+  update_sn_reservoirs(gal,
+                       m_reheat,
+                       m_eject,
+                       m_recycled,
+                       m_recycled_III,
+                       m_recycled_II,
+                       m_remnant,
+                       new_metals,
+                       new_metals - pop2_gross_metals + birth_metals);
 }
 
 static void feedback_at_birth(galaxy_t* gal,
-                                        double* m_stars,
-                                        int snapshot,
-                                        int birth_snapshot,
-                                        double* m_reheat,
-                                        double* m_eject,
-                                        double* m_recycled,
-                                        double* m_remnant,
-                                        double* new_metals)
+                              double* m_stars,
+                              int snapshot,
+                              int birth_snapshot,
+                              double* m_reheat,
+                              double* m_eject,
+                              double* m_recycled,
+                              double* m_remnant,
+                              double* new_metals)
 {
   bool Flag_IRA = (bool)(run_globals.params.physics.Flag_IRA);
   double sn_energy = 0.0;
@@ -423,7 +430,8 @@ static void feedback_at_birth(galaxy_t* gal,
   bool cohort_feedback = run_globals.params.physics.Flag_IMF_transition && imf_is_pop2(gal);
   if (cohort_feedback) {
     double birth_metals;
-    imf_feedback_new(*m_stars, metallicity, birth_snapshot, snapshot, m_recycled, new_metals, &birth_metals, &sn_energy);
+    imf_feedback_new(
+      *m_stars, metallicity, birth_snapshot, snapshot, m_recycled, new_metals, &birth_metals, &sn_energy);
   } else if (!Flag_IRA) {
     // Calculate recycled mass and metals by yield tables
     // Total yield includes H and He and all other elements
@@ -516,8 +524,14 @@ static void feedback_at_birth(galaxy_t* gal,
   assert(*m_eject >= 0);
 }
 
-void contemporaneous_supernova_feedback(galaxy_t* gal, double* mass, int snapshot, double* reheat,
-                                       double* eject, double* recycled, double* remnant, double* metals)
+void contemporaneous_supernova_feedback(galaxy_t* gal,
+                                        double* mass,
+                                        int snapshot,
+                                        double* reheat,
+                                        double* eject,
+                                        double* recycled,
+                                        double* remnant,
+                                        double* metals)
 {
   feedback_at_birth(gal, mass, snapshot, snapshot, reheat, eject, recycled, remnant, metals);
 }
@@ -531,8 +545,15 @@ double form_stars_with_feedback(galaxy_t* gal, double mass, int snapshot, SFtype
   double birth_z = calc_metallicity(gal->ColdGas, gal->MetalsColdGas);
   feedback_at_birth(gal, &mass, snapshot, birth_snapshot, &reheat, &eject, &recycled, &remnant, &metals);
   update_reservoirs_from_sf(gal, mass, snapshot, type);
-  update_sn_reservoirs(gal, reheat, eject, recycled, pop2 ? 0.0 : recycled, pop2 ? recycled : 0.0, remnant,
-                       metals, cohort_feedback ? birth_z * recycled : metals);
+  update_sn_reservoirs(gal,
+                       reheat,
+                       eject,
+                       recycled,
+                       pop2 ? 0.0 : recycled,
+                       pop2 ? recycled : 0.0,
+                       remnant,
+                       metals,
+                       cohort_feedback ? birth_z * recycled : metals);
   return mass;
 }
 

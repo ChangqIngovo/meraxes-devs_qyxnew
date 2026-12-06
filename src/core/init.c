@@ -6,10 +6,10 @@
 #include "ComputePowerSpectrum.h"
 #include "ConstructLightcone.h"
 #include "cooling.h"
+#include "imf_radiation.h"
 #include "init.h"
 #include "magnitudes.h"
 #include "meraxes.h"
-#include "imf_radiation.h"
 #include "misc_tools.h"
 #if USE_STOCHASTICITY
 #include "Stochasticity.h"

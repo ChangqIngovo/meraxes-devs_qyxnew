@@ -7,8 +7,8 @@
 
 #include "XRayHeatingFunctions.h"
 #include "dist_func.h"
-#include "magnitudes.h"
 #include "imf_radiation.h"
+#include "magnitudes.h"
 #include "meraxes.h"
 #include "parse_paramfile.h"
 #include "physics/blackhole_feedback.h"
@@ -1737,8 +1737,10 @@ void write_snapshot(int n_write, int i_out, int* last_n_write)
           // Absolute AB magnitude for Lnu in erg/s/Hz.
           double lnu = output_buffer[buffer_count].IMFUV1500;
           double dusty = output_buffer[buffer_count].IMFUV1500Dust;
-          if (lnu > 0) intrinsic = 51.60 - 2.5 * log10(lnu);
-          if (dusty > 0) attenuated = 51.60 - 2.5 * log10(dusty);
+          if (lnu > 0)
+            intrinsic = 51.60 - 2.5 * log10(lnu);
+          if (dusty > 0)
+            attenuated = 51.60 - 2.5 * log10(dusty);
         }
 #ifdef CALC_MAGS
         else {
@@ -1748,11 +1750,13 @@ void write_snapshot(int n_write, int i_out, int* last_n_write)
 #endif
         if (run_globals.params.Flag_OutputUVLF && isfinite(intrinsic)) {
           bin_idx = df_bin_index(&uvlf, intrinsic);
-          if (bin_idx >= 0) uvlf.bin_counts[bin_idx] += 1;
+          if (bin_idx >= 0)
+            uvlf.bin_counts[bin_idx] += 1;
         }
         if (run_globals.params.Flag_OutputDustyLF && isfinite(attenuated)) {
           bin_idx = df_bin_index(&dustylf, attenuated);
-          if (bin_idx >= 0) dustylf.bin_counts[bin_idx] += 1;
+          if (bin_idx >= 0)
+            dustylf.bin_counts[bin_idx] += 1;
         }
       }
 

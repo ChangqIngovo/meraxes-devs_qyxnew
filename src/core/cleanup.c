@@ -1,8 +1,8 @@
 #include <fftw3-mpi.h>
 
+#include "imf_radiation.h"
 #include "magnitudes.h"
 #include "meraxes.h"
-#include "imf_radiation.h"
 #if USE_STOCHASTICITY
 #include "Stochasticity.h"
 #endif

@@ -146,9 +146,9 @@ Test(agn_xray_heating, cohort_luminosity_crosses_solver_in_physical_band_units)
 {
   physics_params_t* p = &run_globals.params.physics;
   p->Flag_IMF_transition = 1;
-  p->LXrayGal = 0; // the cohort input already contains the calibrated physical luminosity
+  p->LXrayGal = 0;                   // the cohort input already contains the calibrated physical luminosity
   const double luminosity = 1.7e-33; // erg/s/cm^3
-  const double alpha[] = {1, 1.7, 2.2};
+  const double alpha[] = { 1, 1.7, 2.2 };
   for (int i = 0; i < 3; i++) {
     p->SpecIndexXrayGal = alpha[i];
     double prefactor = xray_heating_prefactor(XRAY_GAL, 10);
@@ -156,6 +156,6 @@ Test(agn_xray_heating, cohort_luminosity_crosses_solver_in_physical_band_units)
     double measured = prefactor * source * PLANCK * p->NuXrayThreshold * NU_over_EV *
                       spectral_integral(p->NuXrayThreshold, p->NuXraySoftCut, alpha[i]) /
                       (SPEED_OF_LIGHT * pow(11, alpha[i] + 3));
-    cr_expect_float_eq(measured/luminosity, 1.0, 1e-9);
+    cr_expect_float_eq(measured / luminosity, 1.0, 1e-9);
   }
 }
