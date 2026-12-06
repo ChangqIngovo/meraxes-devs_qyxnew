@@ -1589,6 +1589,14 @@ void read_parameter_file(char* fname, int mode)
     n_entries = parse_paramfile(run_params->DefaultsFile, entry);
     store_params(entry, n_entries, params_tag, n_param, used_tag, params_type, params_addr);
 
+    // Both cohort arms use the same native merger-primary selection. Some
+    // VELOCIraptor catalogues (including Genesis L10) omit progenitor links.
+    if (run_params->physics.Flag_IMF_transition &&
+        (run_params->TreesID == VELOCIRAPTOR_TREES || run_params->TreesID == VELOCIRAPTOR_TREES_AUG)) {
+      run_params->FlagIgnoreProgIndex = 1;
+      mlog("Pop II cohort mode selects merger primaries by resolved halo mass (FlagIgnoreProgIndex=1).", MLOG_MESG);
+    }
+
     // Check to see if we are missing any required parameters
     for (ii = 0; ii < n_param; ii++)
       if ((used_tag[ii] == 0) && (required_tag[ii] == 1)) {

@@ -98,7 +98,7 @@ are given in parentheses. Omit the parentheses in parameter files.
 | `FlagInteractive` | `0` | 0: standard; 1: interactive; 2: distribution functions without galaxy records. |
 | `FlagSubhaloVirialProps` | `0` | Use catalogue virial properties for central subhalos in gbpTrees. |
 | `FlagMCMC` | `0` | External MCMC mode; suppress ordinary outputs. |
-| `FlagIgnoreProgIndex` | `0` | Skip progenitor-index tracking. |
+| `FlagIgnoreProgIndex` | `0` | Use resolved halo mass to select merger primaries. The matched and evolving Pop II cohort modes set this to 1 for raw and augmented VELOCIraptor trees. |
 | `RandomSeed` | `1809` | Random-generator seed. |
 | `VolumeFactor` | `1.0` | Effective-volume correction for subsampled trees. |
 
@@ -139,6 +139,21 @@ are given in parentheses. Omit the parentheses in parameter files.
 </details>
 
 (xray-luminosity-parameters)=
+
+<details>
+<summary>Pop II IMF and star formation history</summary>
+
+| Parameter | Default | Meaning / units |
+|---|---|---|
+| `Flag_IMF_transition` | `0` | 0 uses native Meraxes. Mode 1 evolves the IMF with birth metallicity and redshift. Mode 2 uses a fixed Salpeter IMF on the same cohort, feedback and radiation tables. |
+| `IMFRadiationTable` | Empty | Path to the cohort response HDF5 for modes 1 and 2. |
+| `IMFXrayEfficiency` | `1` | Multiplier of the cohort HMXB luminosity before the host absorption cutoff. |
+| `SfEfficiencyHighZSlope` | `0` | Additional power of (1 + z)/11 in Pop II star formation efficiency above z = 10. |
+| `SfrBurstScatterDex` | `0` | Galaxy-by-snapshot lognormal scatter in the Pop II star formation rate in dex, with unit mean multiplier before gas supply limits. |
+
+See the [matched IMF, JWST UVLF and 21-cm study](../research/imf_sfe/README.md) for the SSP build, mock observations and postprocessing.
+
+</details>
 
 <details>
 <summary>X-ray luminosity and AGN spectral controls</summary>
