@@ -10,6 +10,13 @@
 
 #include "meraxes.h"
 
+// For a cohort source the emissivity grid already contains the physical luminosity.
+// Both sides of the transport conversion use this same reference, which cancels.
+static inline double xray_galaxy_transport_reference(const physics_params_t* params)
+{
+  return params->Flag_IMF_transition ? XRAY_LUMINOSITY_UNIT : params->LXrayGal;
+}
+
 // Convert luminosity density [erg/s/cm^3] to the effective SFR density [Msun/s/cm^3]
 // used with the original LXrayGal * SEC_PER_YEAR heating prefactor. Zero normalization disables X-rays.
 static inline double xray_luminosity_to_sfr_density(double luminosity_density, double lx_per_sfr)

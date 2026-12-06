@@ -4,6 +4,8 @@
 #include "core/magnitudes.h"
 #include "core/misc_tools.h"
 #include "meraxes.h"
+#include "core/imf_transition.h"
+#include "core/imf_radiation.h"
 #include "mergers.h"
 #include "star_formation.h"
 #include "supernova_feedback.h"
@@ -118,30 +120,12 @@ static void merger_driven_starburst(galaxy_t* parent, double merger_ratio, int s
 
     double burst_mass = params->MergerBurstFactor * pow(merger_ratio, params->MergerBurstScaling) * parent->ColdGas;
 
+    burst_mass *= imf_sfe_factor(parent, snapshot);
     if (burst_mass > parent->ColdGas)
       burst_mass = parent->ColdGas;
 
-    if (burst_mass > 0) {
-      double m_reheat;
-      double m_eject;
-      double m_recycled;
-      double new_metals;
-      double m_remnant;
-
-      contemporaneous_supernova_feedback(
-        parent, &burst_mass, snapshot, &m_reheat, &m_eject, &m_recycled, &m_remnant, &new_metals);
-      // update the baryonic reservoirs (note that the order we do this in will change the result!)
-      update_reservoirs_from_sf(parent, burst_mass, snapshot, MERGER);
-      parent->MergerBurstMass += burst_mass;
-#if USE_MINI_HALOS
-      if (parent->Galaxy_Population == 2)
-#endif
-        update_reservoirs_from_sn_feedback(parent, m_reheat, m_eject, m_recycled, 0, m_recycled, m_remnant, new_metals);
-#if USE_MINI_HALOS
-      else if (parent->Galaxy_Population == 3)
-        update_reservoirs_from_sn_feedback(parent, m_reheat, m_eject, m_recycled, m_recycled, 0, m_remnant, new_metals);
-#endif
-    }
+    if (burst_mass > 0)
+      parent->MergerBurstMass += form_stars_with_feedback(parent, burst_mass, snapshot, MERGER);
   }
 }
 
@@ -251,11 +235,14 @@ void merge_with_target(galaxy_t* gal, int* dead_gals, int snapshot)
   parent->mwmsa_num += gal->mwmsa_num;
   parent->mwmsa_denom += gal->mwmsa_denom;
   parent->MergerBurstMass += gal->MergerBurstMass;
+  if (run_globals.params.physics.Flag_IMF_transition)
+    imf_radiation_merge(parent, gal);
 
 #if USE_MINI_HALOS
   // If I have a Merger between Pop III and Pop II the result is a Pop. II. Actually I should compute metallicity
   // TODO: this could be improved in the future!
 
+  parent->ImfBubbleEnergy += gal->ImfBubbleEnergy;
   if (gal->RmetalBubble > parent->RmetalBubble) {
 
     parent->RmetalBubble = gal->RmetalBubble; // This is to account the evolution of metal bubbles after a merger event

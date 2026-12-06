@@ -1,6 +1,8 @@
 #include <assert.h>
 #include <gsl/gsl_integration.h>
 
+#include "core/imf_radiation.h"
+#include "core/imf_transition.h"
 #include "core/magnitudes.h"
 #include "core/misc_tools.h"
 #include "core/reionization.h"
@@ -8,39 +10,35 @@
 #include "star_formation.h"
 #include "supernova_feedback.h"
 
-static void backfill_ghost_star_formation(galaxy_t* gal, double m_stars, double sfr, double metallicity, int snapshot)
+static void backfill_ghost_star_formation(galaxy_t* gal, double m_stars, double sfr, double metallicity,
+                                          int birth_snapshot, int snapshot)
 {
-  double* LTTime = run_globals.LTTime;
-  double burst_time = LTTime[gal->LastIdentSnap] - gal->dt * 0.5;
-
-  for (int snap = snapshot - 1, ii = 1; snap >= gal->LastIdentSnap; --snap, ++ii) {
-
-    if (LTTime[snap] > burst_time) {
+  int age_bin = snapshot - birth_snapshot;
 #ifdef CALC_MAGS
-      if (sfr > 0.)
-        add_luminosities(&run_globals.mag_params, gal, snap, metallicity, sfr, m_stars);
+  if (sfr > 0.)
+    add_luminosities(&run_globals.mag_params, gal, birth_snapshot, metallicity, sfr, m_stars);
 #endif
-      if (ii < N_HISTORY_SNAPS) {
-        gal->NewStars[ii] += m_stars;
-        gal->NewMetals[0] += m_stars * metallicity;
+  bool cohort = run_globals.params.physics.Flag_IMF_transition && imf_is_pop2(gal);
+  if (age_bin < N_HISTORY_SNAPS) {
+    gal->NewStars[age_bin] += m_stars;
+    gal->NewMetals[cohort ? age_bin : 0] += m_stars * metallicity;
 #if USE_MINI_HALOS
-        if (gal->Galaxy_Population == 2)
-          gal->NewStars_II[ii] += m_stars;
-        else if (gal->Galaxy_Population == 3)
-          gal->NewStars_III[ii] += m_stars;
+    if (gal->Galaxy_Population == 2)
+      gal->NewStars_II[age_bin] += m_stars;
+    else if (gal->Galaxy_Population == 3)
+      gal->NewStars_III[age_bin] += m_stars;
 #endif
-      }
-      update_galaxy_fesc_vals(gal, m_stars, snap);
-      break;
-    }
   }
+  update_galaxy_fesc_vals(gal, m_stars, birth_snapshot);
+  if (cohort)
+    imf_radiation_record(gal, birth_snapshot, snapshot, m_stars, metallicity);
 }
 
 void update_reservoirs_from_sf(galaxy_t* gal, double new_stars, int snapshot, SFtype type)
 {
   if (new_stars > 0) {
     double metallicity;
-    bool Flag_IRA = (bool)(run_globals.params.physics.Flag_IRA);
+    int birth_snapshot = type == INSITU ? imf_insitu_birth_snapshot(gal, snapshot) : snapshot;
 
     // instantaneous recycling approximation of stellar mass
     metallicity = calc_metallicity(gal->ColdGas, gal->MetalsColdGas);
@@ -83,11 +81,11 @@ void update_reservoirs_from_sf(galaxy_t* gal, double new_stars, int snapshot, SF
     gal->StellarMass += new_stars;
     gal->MetalsStellarMass += new_stars * metallicity;
 
-    if ((type == INSITU) && !Flag_IRA && (gal->LastIdentSnap < (snapshot - 1))) {
+    if (birth_snapshot < snapshot) {
       // If this is a reidentified ghost, then back fill NewStars and
       // escape fraction dependent properties to reflect this new insitu
       // SF burst.
-      backfill_ghost_star_formation(gal, new_stars, sfr, metallicity, snapshot);
+      backfill_ghost_star_formation(gal, new_stars, sfr, metallicity, birth_snapshot, snapshot);
     } else {
       // update the stellar mass history assuming the burst is happening in this snapshot
 #ifdef CALC_MAGS
@@ -104,6 +102,8 @@ void update_reservoirs_from_sf(galaxy_t* gal, double new_stars, int snapshot, SF
       gal->NewMetals[0] += new_stars * metallicity;
 
       update_galaxy_fesc_vals(gal, new_stars, snapshot);
+      if (run_globals.params.physics.Flag_IMF_transition && imf_is_pop2(gal))
+        imf_radiation_record(gal, snapshot, snapshot, new_stars, metallicity);
     }
 
     // Check the validity of the modified reservoir values.
@@ -128,11 +128,6 @@ void insitu_star_formation(galaxy_t* gal, int snapshot)
     double v_disk;
     double m_crit;
     double m_stars;
-    double m_reheat;
-    double m_eject;
-    double m_recycled;
-    double new_metals;
-    double m_remnant;
     double zplus1;
     double zplus1_n;
 #if USE_MINI_HALOS
@@ -210,23 +205,11 @@ void insitu_star_formation(galaxy_t* gal, int snapshot)
         ABORT(EXIT_FAILURE);
         break;
     }
+    m_stars *= imf_sfe_factor(gal, imf_insitu_birth_snapshot(gal, snapshot));
     if (m_stars > gal->ColdGas)
       m_stars = gal->ColdGas;
 
-    // calculate the total supernova feedback which would occur if this star
-    // formation happened continuously and evenly throughout the snapshot
-    contemporaneous_supernova_feedback(
-      gal, &m_stars, snapshot, &m_reheat, &m_eject, &m_recycled, &m_remnant, &new_metals);
-    // update the baryonic reservoirs (note that the order we do this in will change the result!)
-    update_reservoirs_from_sf(gal, m_stars, snapshot, INSITU);
-#if USE_MINI_HALOS
-    if (gal->Galaxy_Population == 2)
-#endif
-      update_reservoirs_from_sn_feedback(gal, m_reheat, m_eject, m_recycled, 0, m_recycled, m_remnant, new_metals);
-#if USE_MINI_HALOS
-    else if (gal->Galaxy_Population == 3)
-      update_reservoirs_from_sn_feedback(gal, m_reheat, m_eject, m_recycled, m_recycled, 0, m_remnant, new_metals);
-#endif
+    form_stars_with_feedback(gal, m_stars, snapshot, INSITU);
   }
 }
 

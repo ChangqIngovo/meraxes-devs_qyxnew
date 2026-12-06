@@ -3,6 +3,7 @@
 #include "galaxies.h"
 #include "magnitudes.h"
 #include "meraxes.h"
+#include "imf_radiation.h"
 #include "misc_tools.h"
 #include "tree_flags.h"
 #include "virial_properties.h"
@@ -11,6 +12,7 @@ galaxy_t* new_galaxy(int snapshot, unsigned long halo_ID)
 {
   galaxy_t* gal = malloc(sizeof(galaxy_t));
 
+  gal->imf_history = NULL;
   // Initialise the properties
   gal->ID = (unsigned long)(snapshot * 1e10 + halo_ID);
   gal->Type = -1;
@@ -91,6 +93,7 @@ galaxy_t* new_galaxy(int snapshot, unsigned long halo_ID)
   gal->MergerStartRadius = 0.0;
 
 #if USE_MINI_HALOS
+  gal->ImfBubbleEnergy = 0.;
   gal->StellarMass_II = 0.;
   gal->StellarMass_III = 0.;
   gal->GrossStellarMassIII = 0.0;
@@ -415,6 +418,7 @@ void kill_galaxy(galaxy_t* gal, galaxy_t* prev_gal, int* NGal, int* kill_counter
   }
 
   // Finally deallocated the galaxy and decremented any necessary counters
+  imf_radiation_free(gal);
   free(gal);
   *NGal = *NGal - 1;
   *kill_counter = *kill_counter + 1;

@@ -85,6 +85,9 @@ extern "C"
 //! Physics parameter values: duplicate these for Pop. III / Pop. II SF
 typedef struct physics_params_t
 {
+  int Flag_IMF_transition; // 0 legacy, 1 Chon Pop II IMF, 2 matched Salpeter control
+  double SfEfficiencyHighZSlope;
+  double SfrBurstScatterDex;
   double SfEfficiency;
   double SfEfficiencyScaling;
   double SfCriticalSDNorm;
@@ -286,6 +289,8 @@ typedef struct run_params_t
   char IMF[STRLEN];
   char MagSystem[STRLEN];
   char MagBands[STRLEN];
+  char IMFRadiationTable[STRLEN];
+  double IMFXrayEfficiency;
   char ForestIDFile[STRLEN];
   char MvirCritFile[STRLEN];
   char MvirCritMCFile[STRLEN];
@@ -680,6 +685,7 @@ typedef struct reion_grids_t
 
 typedef struct galaxy_t
 {
+  struct imf_radiation_history* imf_history;
   double NewStars[N_HISTORY_SNAPS];
 #if USE_MINI_HALOS
   double NewStars_II[N_HISTORY_SNAPS]; // New
@@ -770,6 +776,7 @@ typedef struct galaxy_t
 #endif
 #if USE_MINI_HALOS
   // Differentiation Pop III / Pop II
+  double ImfBubbleEnergy; // available Pop II outflow energy since the last bubble update [erg]
   double SfrIII;
   double StellarMass_II;
   double StellarMass_III;

@@ -82,6 +82,11 @@ SfPrescription             : 1      # C06 SF law IF YOU RUN POP III YOU NEED THI
 
 SfEfficiency              : 0.08    # star formation efficiency Normalization
 SfEfficiency_III          : 0.008   # same as above for PopIII
+Flag_IMF_transition       : 0       # 0 legacy, 1 evolving Pop II IMF, 2 matched Salpeter SSP
+IMFXrayEfficiency         : 1.0     # multiplicative efficiency relative to the intrinsic SSP X-ray luminosity
+# IMFRadiationTable       : research/imf_sfe/data/ssp_fiducial.h5   # required for modes 1 and 2
+SfEfficiencyHighZSlope    : 0.0     # extra Pop II SF exponent in (1+z)/11 above z=10
+SfrBurstScatterDex        : 0.0     # lognormal scatter of Pop II SF efficiency per galaxy and snapshot
 SfEfficiencyScaling       : 0.0     # star formation efficiency Scaling
 SfEfficiencyScaling_III   : 0.0     # same as above for PopIII
 

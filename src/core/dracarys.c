@@ -4,6 +4,7 @@
 #include "debug.h"
 #include "galaxies.h"
 #include "meraxes.h"
+#include "imf_radiation.h"
 #include "misc_tools.h"
 #include "physics/evolve.h"
 #include "physics/mergers.h"
@@ -363,8 +364,11 @@ void dracarys()
     if (run_globals.params.Flag_PatchyReion) {
 
       if (check_if_reionization_ongoing(snapshot)) {
-        if (!run_globals.params.ReionUVBFlag) {
-          // We are decoupled, so no need to run 21cmFAST unless we are ouputing this snapshot
+        // Delayed SSP sources need time-contiguous radiation transport, including
+        // experiments that turn off the UVB feedback on galaxy formation.
+        bool cohort_heating = run_globals.params.physics.Flag_IMF_transition && run_globals.params.Flag_IncludeSpinTemp;
+        if (!run_globals.params.ReionUVBFlag && !cohort_heating) {
+          // In the decoupled path only requested snapshots need an ionization solution.
           for (int i_out = 0; i_out < NOutputSnaps; i_out++) {
             if (snapshot == run_globals.ListOutputSnaps[i_out]) {
               call_find_HII_bubbles(snapshot, nout_gals, &timer);
@@ -502,6 +506,7 @@ void dracarys()
   gal = run_globals.FirstGal;
   while (gal != NULL) {
     next_gal = gal->Next;
+    imf_radiation_free(gal);
     free(gal);
     gal = next_gal;
   }

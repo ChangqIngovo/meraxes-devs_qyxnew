@@ -48,7 +48,7 @@ static double xray_heating_prefactor(xray_source_t source, double zp)
   switch (source) {
     case XRAY_GAL:
       alpha = params->SpecIndexXrayGal;
-      lx_per_sfr = params->LXrayGal;
+      lx_per_sfr = xray_galaxy_transport_reference(params);
       break;
 
     case XRAY_GAL_III:
@@ -235,7 +235,8 @@ void _ComputeTs(int snapshot)
     freq_int_lya_tbl_III[x_int_NXHII][TsNumFilterSteps];
 #endif
 
-  bool xray_luminosity_needed = USE_STOCHASTICITY || run_globals.params.physics.Flag_UseXrayMetallicity;
+  bool xray_luminosity_needed = USE_STOCHASTICITY || run_globals.params.physics.Flag_UseXrayMetallicity ||
+                                run_globals.params.physics.Flag_IMF_transition;
   bool agn_soft_needed =
     (run_globals.params.physics.Flag_IncludeAGNXray == 1 || run_globals.params.physics.Flag_IncludeAGNXray == 3);
   bool agn_hard_needed =
@@ -692,7 +693,7 @@ void _ComputeTs(int snapshot)
 #if USE_STOCHASTICITY
               hmxb_xray_ave += SMOOTHED_XRAY_LUMINOSITY_GAL[i_smoothed_heating];
 #else
-              if (run_globals.params.physics.Flag_UseXrayMetallicity) {
+              if (xray_luminosity_needed) {
                 hmxb_xray_ave += SMOOTHED_XRAY_LUMINOSITY_GAL[i_smoothed_heating];
               } else {
                 hmxb_xray_ave +=
@@ -844,17 +845,14 @@ void _ComputeTs(int snapshot)
       R *= R_factor;
     }
 
-    // A condition (defined by whether or not there are stars) for evaluating the heating/ionisation integrals
+    // The cumulative ionizing source can vanish even when HMXBs and non-ionizing
+    // Lyman photons are present (e.g. zero ionizing escape fraction). In SSP mode
+    // the emissivity grids themselves determine whether each contribution vanishes.
+    double ionizing_sources = collapse_fraction;
 #if USE_MINI_HALOS
-    if ((collapse_fraction + collapse_fractionIII) > 0.0)
-#else
-    if (collapse_fraction > 0.0)
+    ionizing_sources += collapse_fractionIII;
 #endif
-    {
-      NO_LIGHT = 0;
-    } else {
-      NO_LIGHT = 1;
-    }
+    NO_LIGHT = !run_globals.params.physics.Flag_IMF_transition && !(ionizing_sources > 0);
 
     // Populate the initial ionisation/heating tables
     for (R_ct = 0; R_ct < TsNumFilterSteps; R_ct++) {
@@ -1185,11 +1183,11 @@ void _ComputeTs(int snapshot)
             i_smoothed_heating = grid_index_smoothedSFR(R_ct, ix, iy, iz, TsNumFilterSteps, ReionGridDim);
 
             SFR_GAL[R_ct] = SMOOTHED_SFR_GAL[i_smoothed_heating];
-            // Convert only the X-ray source supplied to evolveInt. Keep the stored luminosity density
-            // in erg/s/cm^3 and the actual SFR density for stellar Lyman-alpha emission.
+            // X-rays use the luminosity grid. The Lyman channel uses the SSP photon-rate equivalent
+            // SFR in cohort mode and native SFR otherwise.
             XRAY_SFR_GAL[R_ct] = xray_luminosity_needed
                                    ? xray_luminosity_to_sfr_density(SMOOTHED_XRAY_LUMINOSITY_GAL[i_smoothed_heating],
-                                                                    run_globals.params.physics.LXrayGal)
+                                                                    xray_galaxy_transport_reference(&run_globals.params.physics))
                                    : SFR_GAL[R_ct];
             {
               XAGN_soft[R_ct] = agn_soft_needed ? SMOOTHED_AGN_soft[i_smoothed_heating] : 0.0;

@@ -141,3 +141,21 @@ Test(agn_xray_heating, galaxy_prefactors_preserve_sfr_units)
   cr_expect_eq(xray_heating_prefactor(XRAY_GAL, 10.0), 0.0);
   cr_expect_eq(xray_heating_prefactor(XRAY_GAL_III, 10.0), 0.0);
 }
+
+Test(agn_xray_heating, cohort_luminosity_crosses_solver_in_physical_band_units)
+{
+  physics_params_t* p = &run_globals.params.physics;
+  p->Flag_IMF_transition = 1;
+  p->LXrayGal = 0; // the cohort input already contains the calibrated physical luminosity
+  const double luminosity = 1.7e-33; // erg/s/cm^3
+  const double alpha[] = {1, 1.7, 2.2};
+  for (int i = 0; i < 3; i++) {
+    p->SpecIndexXrayGal = alpha[i];
+    double prefactor = xray_heating_prefactor(XRAY_GAL, 10);
+    double source = xray_luminosity_to_sfr_density(luminosity, xray_galaxy_transport_reference(p));
+    double measured = prefactor * source * PLANCK * p->NuXrayThreshold * NU_over_EV *
+                      spectral_integral(p->NuXrayThreshold, p->NuXraySoftCut, alpha[i]) /
+                      (SPEED_OF_LIGHT * pow(11, alpha[i] + 3));
+    cr_expect_float_eq(measured/luminosity, 1.0, 1e-9);
+  }
+}

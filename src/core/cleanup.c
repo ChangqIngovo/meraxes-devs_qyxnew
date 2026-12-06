@@ -2,6 +2,7 @@
 
 #include "magnitudes.h"
 #include "meraxes.h"
+#include "imf_radiation.h"
 #if USE_STOCHASTICITY
 #include "Stochasticity.h"
 #endif
@@ -20,6 +21,7 @@ void cleanup()
 {
   mlog("Running cleanup...", MLOG_OPEN);
 
+  imf_radiation_cleanup();
   free_grids_cache();
 
   if (run_globals.RequestedMassRatioModifier != -1)

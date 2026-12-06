@@ -689,6 +689,23 @@ double spectral_emissivity(double nu_norm, int flag, int flag_Pop)
           nu_n[i] = (float)(4.0 / 3.0 * (1.0 - 1.0 / pow(n[i], 2.0)));
         }
 
+        // Retain the native spectral shape for the Lyman lines, normalized to the
+        // SSP's integrated 912--1216 A photon rate supplied through the source grid.
+        if (run_globals.params.physics.Flag_IMF_transition) {
+          double photons = 0;
+          for (i = 1; i < NSPEC_MAX - 1; i++)
+            photons += N0_2[i];
+          int tail = NSPEC_MAX - 1;
+          double alpha = 1.0 + alpha_S_2[tail];
+          double lo = nu_n[tail], hi = 4.0 / 3.0;
+          double width = fabs(alpha) < 1e-12 ? log(hi / lo) : pow(lo, alpha) * expm1(alpha * log(hi / lo)) / alpha;
+          photons += N0_2[tail] * width / Pop2_ion;
+          if (!(photons > 0) || !isfinite(photons))
+            ABORT(EXIT_FAILURE);
+          for (i = 1; i < NSPEC_MAX; i++)
+            N0_2[i] /= photons;
+        }
+
         for (i = 1; i < (NSPEC_MAX - 1); i++) {
           n0_fac = (pow(nu_n[i + 1], alpha_S_2[i] + 1) - pow(nu_n[i], alpha_S_2[i] + 1));
           N0_2[i] *= (alpha_S_2[i] + 1) / n0_fac * Pop2_ion;
@@ -710,7 +727,7 @@ double spectral_emissivity(double nu_norm, int flag, int flag_Pop)
       for (i = 1; i < (NSPEC_MAX - 1); i++) {
         if ((nu_norm >= nu_n[i]) && (nu_norm < nu_n[i + 1])) {
           // We are in the correct spectral region
-          if (Pop == 2)
+          if ((run_globals.params.physics.Flag_IMF_transition ? flag_Pop : Pop) == 2)
             ans = N0_2[i] * pow(nu_norm, alpha_S_2[i]);
           else
             ans = N0_3[i] * pow(nu_norm, alpha_S_3[i]);

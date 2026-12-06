@@ -1,0 +1,161 @@
+{
+  "use": "Independent-bin Asimov forecast design, thermal noise plus fiducial sample variance; supply --forecast and --truth",
+  "h_source": 0.6774,
+  "k_units": "comoving Mpc^-1",
+  "sigma_units": "mK^2 on dimensionless Delta^2",
+  "covariance_model": "diagonal fixed at Breitman et al. mock cosmology and signal",
+  "source_url": "https://github.com/EoRImaging/eor_limits/blob/60fd65156f7d2185a19734fd437374d612a15b92/src/eor_limits/sensitivities/Breitman2026_AA4_deep1080h.yaml",
+  "source_sha256": "7acf6160fbc35b5f254ae7609723e024e5dcb94462fe554704e507e4a4f34476",
+  "blocks": [
+    {
+      "name": "SKA_AA4_1080h_z7.8775",
+      "source": "Breitman et al. (2026), arXiv:2606.00219; EoRImaging/eor_limits AA4 deep 1080 h",
+      "observable": "ps",
+      "kind": "gaussian",
+      "z": [
+        7.8775,
+        7.8775,
+        7.8775,
+        7.8775,
+        7.8775,
+        7.8775
+      ],
+      "x": [
+        0.1796620602,
+        0.2247389658,
+        0.2811257418,
+        0.35166001680000003,
+        0.4398913668,
+        0.5502594714
+      ],
+      "sigma": [
+        2.88063,
+        2.34127,
+        1.88713,
+        1.12522,
+        0.972774,
+        0.911632
+      ]
+    },
+    {
+      "name": "SKA_AA4_1080h_z9.1457",
+      "source": "Breitman et al. (2026), arXiv:2606.00219; EoRImaging/eor_limits AA4 deep 1080 h",
+      "observable": "ps",
+      "kind": "gaussian",
+      "z": [
+        9.1457,
+        9.1457,
+        9.1457,
+        9.1457,
+        9.1457,
+        9.1457
+      ],
+      "x": [
+        0.1796620602,
+        0.2247389658,
+        0.2811257418,
+        0.35166001680000003,
+        0.4398913668,
+        0.5502594714
+      ],
+      "sigma": [
+        1.27468,
+        1.35125,
+        0.995152,
+        1.54073,
+        1.02805,
+        1.44732
+      ]
+    },
+    {
+      "name": "SKA_AA4_1080h_z10.8367",
+      "source": "Breitman et al. (2026), arXiv:2606.00219; EoRImaging/eor_limits AA4 deep 1080 h",
+      "observable": "ps",
+      "kind": "gaussian",
+      "z": [
+        10.8367,
+        10.8367,
+        10.8367,
+        10.8367,
+        10.8367,
+        10.8367
+      ],
+      "x": [
+        0.1796620602,
+        0.2247389658,
+        0.2811257418,
+        0.35166001680000003,
+        0.4398913668,
+        0.5502594714
+      ],
+      "sigma": [
+        0.74647,
+        0.694877,
+        1.33752,
+        1.2915,
+        1.72642,
+        2.62876
+      ]
+    },
+    {
+      "name": "SKA_AA4_1080h_z16.755",
+      "source": "Breitman et al. (2026), arXiv:2606.00219; EoRImaging/eor_limits AA4 deep 1080 h",
+      "observable": "ps",
+      "kind": "gaussian",
+      "z": [
+        16.755,
+        16.755,
+        16.755,
+        16.755,
+        16.755,
+        16.755
+      ],
+      "x": [
+        0.1796620602,
+        0.2247389658,
+        0.2811257418,
+        0.35166001680000003,
+        0.4398913668,
+        0.5502594714
+      ],
+      "sigma": [
+        4.64547,
+        10.676,
+        11.0781,
+        17.5661,
+        23.4903,
+        37.1123
+      ]
+    },
+    {
+      "name": "SKA_AA4_1080h_z22.6733",
+      "source": "Breitman et al. (2026), arXiv:2606.00219; EoRImaging/eor_limits AA4 deep 1080 h",
+      "observable": "ps",
+      "kind": "gaussian",
+      "z": [
+        22.6733,
+        22.6733,
+        22.6733,
+        22.6733,
+        22.6733,
+        22.6733
+      ],
+      "x": [
+        0.1796620602,
+        0.2247389658,
+        0.2811257418,
+        0.35166001680000003,
+        0.4398913668,
+        0.5502594714
+      ],
+      "sigma": [
+        46.0974,
+        49.605,
+        85.2445,
+        117.355,
+        190.327,
+        358.075
+      ]
+    }
+  ]
+}

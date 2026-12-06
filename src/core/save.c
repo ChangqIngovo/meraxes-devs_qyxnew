@@ -8,6 +8,7 @@
 #include "XRayHeatingFunctions.h"
 #include "dist_func.h"
 #include "magnitudes.h"
+#include "imf_radiation.h"
 #include "meraxes.h"
 #include "parse_paramfile.h"
 #include "physics/blackhole_feedback.h"
@@ -38,6 +39,13 @@ void prepare_galaxy_for_output(galaxy_t gal, galaxy_output_t* galout, int i_snap
 {
   run_units_t* units = &(run_globals.units);
 
+  if (run_globals.params.physics.Flag_IMF_transition) {
+    int snapshot = run_globals.ListOutputSnaps[i_snap];
+    imf_radiation_t light = imf_radiation_at(&gal, snapshot);
+    galout->IMFUV1500 = light.uv;
+    galout->IMFUV1500Dust = imf_uv_dust(&gal, snapshot, light);
+    galout->IMFXray = light.lx;
+  }
   galout->ID = gal.ID;
   galout->Type = gal.Type;
   if (!gal.ghost_flag) {
@@ -175,6 +183,8 @@ void calc_hdf5_props()
     int i; // dummy
 
     h5props->n_props = 58; /* 57 base + 1: NHbin */
+    if (run_globals.params.physics.Flag_IMF_transition)
+      h5props->n_props += 3;
 #if USE_MINI_HALOS
     h5props->n_props += 16;
 #endif
@@ -775,6 +785,27 @@ void calc_hdf5_props()
     h5props->field_h_conv[i] = "v/h";
     h5props->field_types[i++] = H5T_NATIVE_FLOAT;
 
+    if (run_globals.params.physics.Flag_IMF_transition) {
+      h5props->dst_offsets[i] = HOFFSET(galaxy_output_t, IMFUV1500);
+      h5props->dst_field_sizes[i] = sizeof(galout.IMFUV1500);
+      h5props->field_names[i] = "IMFUV1500";
+      h5props->field_units[i] = "erg s^-1 Hz^-1";
+      h5props->field_h_conv[i] = "None";
+      h5props->field_types[i++] = H5T_NATIVE_DOUBLE;
+      h5props->dst_offsets[i] = HOFFSET(galaxy_output_t, IMFUV1500Dust);
+      h5props->dst_field_sizes[i] = sizeof(galout.IMFUV1500Dust);
+      h5props->field_names[i] = "IMFUV1500Dust";
+      h5props->field_units[i] = "erg s^-1 Hz^-1";
+      h5props->field_h_conv[i] = "None";
+      h5props->field_types[i++] = H5T_NATIVE_DOUBLE;
+      h5props->dst_offsets[i] = HOFFSET(galaxy_output_t, IMFXray);
+      h5props->dst_field_sizes[i] = sizeof(galout.IMFXray);
+      h5props->field_names[i] = "IMFXray";
+      h5props->field_units[i] = "erg s^-1";
+      h5props->field_h_conv[i] = "None";
+      h5props->field_types[i++] = H5T_NATIVE_DOUBLE;
+    }
+
     // DEBUG
     if (i != h5props->n_props) {
       mlog_error("Incorrect number of galaxy properties in HDF5 file. Should be %d, but is %d", h5props->n_props, i);
@@ -917,6 +948,8 @@ void create_master_file()
       H5LTset_attribute_string(file_id, group_name, "Mvir_crit", "1e10 solMass");
       H5LTset_attribute_string(file_id, group_name, "effective_bhar", "solMass/yr");
       H5LTset_attribute_string(file_id, group_name, "stars", "1e10 solMass");
+      if (run_globals.params.physics.Flag_IMF_transition && run_globals.params.Flag_IncludeSpinTemp)
+        H5LTset_attribute_string(file_id, group_name, "IMFXray", "1e40 erg/s");
       H5LTset_attribute_string(file_id, group_name, "weighted_sfr", "solMass/yr");
       H5LTset_attribute_string(file_id, group_name, "deltax", "None");
       H5LTset_attribute_string(file_id, group_name, "residual_xH", "1e4");
@@ -972,6 +1005,8 @@ void create_master_file()
       H5LTset_attribute_string(file_id, group_name, "r_bubble", "v/h");
       H5LTset_attribute_string(file_id, group_name, "Mvir_crit", "v/h");
       H5LTset_attribute_string(file_id, group_name, "stars", "v/h");
+      if (run_globals.params.physics.Flag_IMF_transition && run_globals.params.Flag_IncludeSpinTemp)
+        H5LTset_attribute_string(file_id, group_name, "IMFXray", "None");
       H5LTset_attribute_string(file_id, group_name, "weighted_sfr", "None");
       H5LTset_attribute_string(file_id, group_name, "effective_bhar", "None");
       H5LTset_attribute_string(file_id, group_name, "deltax", "None");
@@ -1162,7 +1197,6 @@ void create_master_file()
       H5Lcreate_external(relative_source_file, source_ds, snap_group_id, "SMF", H5P_DEFAULT, H5P_DEFAULT);
     }
 
-#ifdef CALC_MAGS
     if (run_globals.params.Flag_OutputUVLF && H5LTfind_dataset(source_group_id, "UVLF")) {
       sprintf(source_ds, "Snap%03d/UVLF", run_globals.ListOutputSnaps[i_out]);
       H5Lcreate_external(relative_source_file, source_ds, snap_group_id, "UVLF", H5P_DEFAULT, H5P_DEFAULT);
@@ -1173,6 +1207,7 @@ void create_master_file()
       H5Lcreate_external(relative_source_file, source_ds, snap_group_id, "DustyLF", H5P_DEFAULT, H5P_DEFAULT);
     }
 
+#ifdef CALC_MAGS
     if (run_globals.params.Flag_OutputOIIILF && H5LTfind_dataset(source_group_id, "OIIIDustyLF")) {
       sprintf(source_ds, "Snap%03d/OIIIDustyLF", run_globals.ListOutputSnaps[i_out]);
       H5Lcreate_external(relative_source_file, source_ds, snap_group_id, "OIIIDustyLF", H5P_DEFAULT, H5P_DEFAULT);
@@ -1341,8 +1376,9 @@ void write_snapshot(int n_write, int i_out, int* last_n_write)
   distribution_function_t oiiilf;
   distribution_function_t xraylf;
   distribution_function_t xraylf_obs;
+  distribution_function_t uvlf, dustylf;
 #ifdef CALC_MAGS
-  distribution_function_t uvlf, dustylf, oiiidustylf;
+  distribution_function_t oiiidustylf;
 #endif
 
   // Volume will be set during initialization
@@ -1435,20 +1471,23 @@ void write_snapshot(int n_write, int i_out, int* last_n_write)
     smf.volume = df_volume;
   }
 
+  int uv_snapshot = run_globals.params.physics.Flag_IMF_transition != 0;
 #ifdef CALC_MAGS
   // Check if this snapshot is a target snapshot for magnitude calculations
   int is_target_snap = 0;
   for (int iS = 0; iS < MAGS_N_SNAPS; ++iS) {
     if (run_globals.ListOutputSnaps[i_out] == run_globals.mag_params.targetSnap[iS]) {
       is_target_snap = 1;
+      uv_snapshot = 1;
       break;
     }
   }
 
   const int do_oiii_dusty_lf =
     is_target_snap && run_globals.params.Flag_OutputOIIILF && (run_globals.loiii_rest_band_mag_index >= 0);
+#endif
 
-  if (is_target_snap && run_globals.params.Flag_OutputUVLF) {
+  if (uv_snapshot && run_globals.params.Flag_OutputUVLF) {
     if (run_globals.params.UVLF_MaxMag <= run_globals.params.UVLF_MinMag) {
       mlog_error("UVLF_MaxMag must be greater than UVLF_MinMag.");
       ABORT(EXIT_FAILURE);
@@ -1465,7 +1504,7 @@ void write_snapshot(int n_write, int i_out, int* last_n_write)
     uvlf.volume = df_volume;
   }
 
-  if (is_target_snap && run_globals.params.Flag_OutputDustyLF) {
+  if (uv_snapshot && run_globals.params.Flag_OutputDustyLF) {
     if (run_globals.params.UVLF_MaxMag <= run_globals.params.UVLF_MinMag) {
       mlog_error("UVLF_MaxMag must be greater than UVLF_MinMag for DustyLF.");
       ABORT(EXIT_FAILURE);
@@ -1481,7 +1520,6 @@ void write_snapshot(int n_write, int i_out, int* last_n_write)
             "Dusty UV Luminosity Function");
     dustylf.volume = df_volume;
   }
-#endif
 
   // QuasarLF uses same mag bins as UVLF but weighted by duty cycle
   if (run_globals.params.Flag_OutputQuasarLF) {
@@ -1693,29 +1731,30 @@ void write_snapshot(int n_write, int i_out, int* last_n_write)
         }
       }
 
+      if (uv_snapshot && !output_buffer[buffer_count].GhostFlag) {
+        double intrinsic = INFINITY, attenuated = INFINITY;
+        if (run_globals.params.physics.Flag_IMF_transition) {
+          // Absolute AB magnitude for Lnu in erg/s/Hz.
+          double lnu = output_buffer[buffer_count].IMFUV1500;
+          double dusty = output_buffer[buffer_count].IMFUV1500Dust;
+          if (lnu > 0) intrinsic = 51.60 - 2.5 * log10(lnu);
+          if (dusty > 0) attenuated = 51.60 - 2.5 * log10(dusty);
+        }
 #ifdef CALC_MAGS
-      if (is_target_snap && run_globals.params.Flag_OutputUVLF && !output_buffer[buffer_count].GhostFlag) {
-        // Extract UVLF value (UV magnitude)
-        if (isfinite(output_buffer[buffer_count].Mags[0])) {
-          val = output_buffer[buffer_count].Mags[0];
-          bin_idx = df_bin_index(&uvlf, val);
-          if (bin_idx >= 0) {
-            uvlf.bin_counts[bin_idx] += 1.0;
-          }
+        else {
+          intrinsic = output_buffer[buffer_count].Mags[0];
+          attenuated = output_buffer[buffer_count].DustyMags[0];
         }
-      }
-
-      if (is_target_snap && run_globals.params.Flag_OutputDustyLF && !output_buffer[buffer_count].GhostFlag) {
-        // Extract DustyLF value (dusty UV magnitude)
-        if (isfinite(output_buffer[buffer_count].DustyMags[0])) {
-          val = output_buffer[buffer_count].DustyMags[0];
-          bin_idx = df_bin_index(&dustylf, val);
-          if (bin_idx >= 0) {
-            dustylf.bin_counts[bin_idx] += 1.0;
-          }
-        }
-      }
 #endif
+        if (run_globals.params.Flag_OutputUVLF && isfinite(intrinsic)) {
+          bin_idx = df_bin_index(&uvlf, intrinsic);
+          if (bin_idx >= 0) uvlf.bin_counts[bin_idx] += 1;
+        }
+        if (run_globals.params.Flag_OutputDustyLF && isfinite(attenuated)) {
+          bin_idx = df_bin_index(&dustylf, attenuated);
+          if (bin_idx >= 0) dustylf.bin_counts[bin_idx] += 1;
+        }
+      }
 
       // QuasarLF: bin QuasarMag weighted by DutyCycleAGN * quasar_fobs (opening angle)
       if (run_globals.params.Flag_OutputQuasarLF && !output_buffer[buffer_count].GhostFlag) {
@@ -1849,8 +1888,7 @@ void write_snapshot(int n_write, int i_out, int* last_n_write)
     df_free(&smf);
   }
 
-#ifdef CALC_MAGS
-  if (is_target_snap && run_globals.params.Flag_OutputUVLF) {
+  if (uv_snapshot && run_globals.params.Flag_OutputUVLF) {
     df_mpi_reduce(&uvlf, run_globals.mpi_rank, run_globals.mpi_size);
     if (run_globals.mpi_rank == 0) {
       df_write_hdf5(file_id, target_group, &uvlf, "UVLF", "per Mpc^3 per mag");
@@ -1858,14 +1896,13 @@ void write_snapshot(int n_write, int i_out, int* last_n_write)
     df_free(&uvlf);
   }
 
-  if (is_target_snap && run_globals.params.Flag_OutputDustyLF) {
+  if (uv_snapshot && run_globals.params.Flag_OutputDustyLF) {
     df_mpi_reduce(&dustylf, run_globals.mpi_rank, run_globals.mpi_size);
     if (run_globals.mpi_rank == 0) {
       df_write_hdf5(file_id, target_group, &dustylf, "DustyLF", "per Mpc^3 per mag");
     }
     df_free(&dustylf);
   }
-#endif
 
   // QuasarLF - uses weighted MPI reduce and write
   if (run_globals.params.Flag_OutputQuasarLF) {

@@ -82,11 +82,7 @@ int parse_paramfile(char* fname, entry_t entry[PARAM_MAX_ENTRIES])
   level_change = 0;
   last_level = 0;
   while (fgets(buffer, PARAM_MAX_LINE_LEN, fin) != NULL) {
-    entry[counter].key[0] = '\0';
-    entry[counter].value[0] = '\0';
-    entry[counter].level = last_level;
-    entry[counter].level += level_change;
-    last_level = entry[counter].level;
+    last_level += level_change;
 
     level_change = 0;
     for (int ii = 0; buffer[ii]; ii++) {
@@ -98,7 +94,14 @@ int parse_paramfile(char* fname, entry_t entry[PARAM_MAX_ENTRIES])
     buffer[strcspn(buffer, "#")] = '\0';
     buffer[strcspn(buffer, "\n")] = '\0';
 
-    if (buffer[0] != '\0') {
+    if (buffer[strspn(buffer, " \t\r")] != '\0') {
+      if (counter == PARAM_MAX_ENTRIES) {
+        mlog_error("Too many parameters in %s (maximum %d).", fname, PARAM_MAX_ENTRIES);
+        ABORT(EXIT_FAILURE);
+      }
+      entry[counter].key[0] = '\0';
+      entry[counter].value[0] = '\0';
+      entry[counter].level = last_level;
       match_regex(&reg, buffer, &(entry[counter]));
       counter++;
     }

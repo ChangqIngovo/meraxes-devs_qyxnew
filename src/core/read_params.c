@@ -6,6 +6,17 @@
 // test
 static void check_problem_params(run_params_t* run_params)
 {
+  const physics_params_t* physics = &run_params->physics;
+  if (physics->Flag_IMF_transition < 0 || physics->Flag_IMF_transition > 2 ||
+      !isfinite(physics->SfEfficiencyHighZSlope) || !isfinite(physics->SfrBurstScatterDex) ||
+      physics->SfrBurstScatterDex < 0.0) {
+    mlog_error("Invalid Flag_IMF_transition, SfEfficiencyHighZSlope or SfrBurstScatterDex.");
+    ABORT(EXIT_FAILURE);
+  }
+  if (physics->Flag_IMF_transition && physics->Flag_IRA) {
+    mlog_error("The cohort IMF feedback model requires delayed feedback (Flag_IRA = 0).");
+    ABORT(EXIT_FAILURE);
+  }
   if (run_params->NSteps != 1) {
     mlog_error("The current version of the code only works if NSteps = 1. Sorry! Exiting...");
     ABORT(EXIT_FAILURE);
@@ -394,6 +405,18 @@ void read_parameter_file(char* fname, int mode)
       required_tag[n_param] = 1;
       params_type[n_param++] = PARAM_TYPE_INT;
 
+      strncpy(params_tag[n_param], "IMFRadiationTable", tag_length);
+      params_addr[n_param] = run_params->IMFRadiationTable;
+      required_tag[n_param] = 0;
+      params_type[n_param++] = PARAM_TYPE_STRING;
+      *run_params->IMFRadiationTable = '\0';
+
+      strncpy(params_tag[n_param], "IMFXrayEfficiency", tag_length);
+      params_addr[n_param] = &run_params->IMFXrayEfficiency;
+      required_tag[n_param] = 0;
+      params_type[n_param++] = PARAM_TYPE_DOUBLE;
+      run_params->IMFXrayEfficiency = 1.0;
+
       strncpy(params_tag[n_param], "ForestIDFile", tag_length);
       params_addr[n_param] = &(run_params->ForestIDFile);
       required_tag[n_param] = 0;
@@ -607,6 +630,24 @@ void read_parameter_file(char* fname, int mode)
       params_addr[n_param] = &(run_params->physics).Flag_SourceRecalibration;
       required_tag[n_param] = 0;
       params_type[n_param++] = PARAM_TYPE_INT;
+
+      strncpy(params_tag[n_param], "Flag_IMF_transition", tag_length);
+      params_addr[n_param] = &(run_params->physics).Flag_IMF_transition;
+      run_params->physics.Flag_IMF_transition = 0;
+      required_tag[n_param] = 0;
+      params_type[n_param++] = PARAM_TYPE_INT;
+
+      strncpy(params_tag[n_param], "SfEfficiencyHighZSlope", tag_length);
+      params_addr[n_param] = &(run_params->physics).SfEfficiencyHighZSlope;
+      run_params->physics.SfEfficiencyHighZSlope = 0;
+      required_tag[n_param] = 0;
+      params_type[n_param++] = PARAM_TYPE_DOUBLE;
+
+      strncpy(params_tag[n_param], "SfrBurstScatterDex", tag_length);
+      params_addr[n_param] = &(run_params->physics).SfrBurstScatterDex;
+      run_params->physics.SfrBurstScatterDex = 0;
+      required_tag[n_param] = 0;
+      params_type[n_param++] = PARAM_TYPE_DOUBLE;
 
       strncpy(params_tag[n_param], "SfEfficiency", tag_length);
       params_addr[n_param] = &(run_params->physics).SfEfficiency;

@@ -74,3 +74,14 @@ target_link_libraries(main_blackhole_feedback PRIVATE meraxes_lib)
 
 # Regression tests on the L10_N512 test set (no Criterion needed)
 add_subdirectory(regression)
+
+add_executable(test_imf_radiation test_imf_radiation.c)
+target_include_directories(test_imf_radiation PRIVATE ${CMAKE_SOURCE_DIR}/src ${CMAKE_BINARY_DIR})
+target_compile_definitions(test_imf_radiation PRIVATE IMF_HEATING_TABLE_DIR="${CMAKE_SOURCE_DIR}/input/21cmFAST-tables")
+target_link_libraries(test_imf_radiation PRIVATE meraxes_lib)
+add_test(NAME test_imf_radiation COMMAND test_imf_radiation)
+
+add_executable(test_imf_transition test_imf_transition.c)
+target_include_directories(test_imf_transition PRIVATE ${CMAKE_SOURCE_DIR}/src ${CMAKE_BINARY_DIR})
+target_link_libraries(test_imf_transition PRIVATE meraxes_lib m)
+add_test(NAME test_imf_transition COMMAND test_imf_transition)

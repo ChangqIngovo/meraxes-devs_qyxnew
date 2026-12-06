@@ -1,0 +1,28 @@
+#!/bin/bash
+#PBS -P qp00
+#PBS -q hugemem
+#PBS -l ncpus=32,mem=320GB,walltime=24:00:00,storage=gdata/qp00+scratch/qp00
+#PBS -l wd
+#PBS -j oe
+set -euo pipefail
+module load gcc/12.2.0 openmpi/4.1.4 fftw3/3.3.10-nci1 hdf5/1.12.2p gsl/2.7.1 python3/3.12.1
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
+: "${IMF_RUN:?missing run directory}" "${IMF_REPO:?missing checkout}" "${IMF_BINARY:?missing compiled executable}"
+cd "$IMF_RUN"
+exec 9>.run.lock
+flock -n 9 || { echo 'This model is already running'; exit 1; }
+if [[ -s predictions.json ]]; then exit 0; fi
+# Preserve partial simulation outputs for inspection. Only rerun postprocessing
+# after the normal simulator entry point has returned success.
+if [[ ! -f .simulation-complete ]]; then
+    if [[ -d output && -n "$(ls -A output)" ]]; then
+        echo 'Partial output exists. Move it aside before retrying this model.'
+        exit 1
+    fi
+    mkdir -p output
+    mpirun -np "${PBS_NCPUS:-32}" "$IMF_BINARY" input.par > meraxes.log 2>&1
+    touch .simulation-complete
+fi
+"${IMF_PYTHON:-python3}" "$IMF_REPO/research/imf_sfe/postprocess.py" output/meraxes.hdf5 \
+    --workers "${PBS_NCPUS:-32}" --output predictions.tmp.json
+mv predictions.tmp.json predictions.json

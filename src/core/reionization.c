@@ -13,6 +13,7 @@
 #include "XRayHeatingFunctions.h"
 #include "find_HII_bubbles.h"
 #include "meraxes.h"
+#include "imf_radiation.h"
 #include "misc_tools.h"
 #include "read_grids.h"
 #include "reionization.h"
@@ -376,10 +377,10 @@ void call_find_HII_bubbles(int snapshot, int nout_gals, timer_info* timer)
   //        return;
   //    }
 
-  // Logic statement to avoid gridding the density field twice: skip grid construction and
-  // grid saving if Flag_IncludeSpinTemp is true, since these operations have already been
-  // performed by the preceding call_find_HII_bubbles
-  if (!run_globals.params.Flag_IncludeSpinTemp || !run_globals.params.ReionUVBFlag) {
+  // The preceding spin-temperature call has already gridded the sources and density.
+  bool heating_ran = run_globals.params.Flag_IncludeSpinTemp &&
+                     (run_globals.params.ReionUVBFlag || run_globals.params.physics.Flag_IMF_transition);
+  if (!heating_ran) {
 
     // Construct the baryon grids
     construct_baryon_grids(snapshot, nout_gals);
@@ -504,7 +505,8 @@ void init_reion_grids()
 {
 
   reion_grids_t* grids = &(run_globals.reion_grids);
-  bool xray_luminosity_needed = USE_STOCHASTICITY || run_globals.params.physics.Flag_UseXrayMetallicity;
+  bool xray_luminosity_needed = USE_STOCHASTICITY || run_globals.params.physics.Flag_UseXrayMetallicity ||
+                                run_globals.params.physics.Flag_IMF_transition;
   int ReionGridDim = run_globals.params.ReionGridDim;
   ptrdiff_t* slab_nix = run_globals.reion_grids.slab_nix;
   ptrdiff_t slab_n_real = slab_nix[run_globals.mpi_rank] * ReionGridDim * ReionGridDim;
@@ -725,7 +727,8 @@ void malloc_reionization_grids()
   mlog("Allocating reionization grids...", MLOG_OPEN);
 
   reion_grids_t* grids = &(run_globals.reion_grids);
-  bool xray_luminosity_needed = USE_STOCHASTICITY || run_globals.params.physics.Flag_UseXrayMetallicity;
+  bool xray_luminosity_needed = USE_STOCHASTICITY || run_globals.params.physics.Flag_UseXrayMetallicity ||
+                                run_globals.params.physics.Flag_IMF_transition;
 
   fftwf_mpi_init();
 
@@ -1378,7 +1381,8 @@ void free_reionization_grids()
   mlog("Freeing reionization grids...", MLOG_OPEN);
 
   reion_grids_t* grids = &(run_globals.reion_grids);
-  bool xray_luminosity_needed = USE_STOCHASTICITY || run_globals.params.physics.Flag_UseXrayMetallicity;
+  bool xray_luminosity_needed = USE_STOCHASTICITY || run_globals.params.physics.Flag_UseXrayMetallicity ||
+                                run_globals.params.physics.Flag_IMF_transition;
 
   free(run_globals.reion_grids.slab_n_complex);
   free(run_globals.reion_grids.slab_ix_start);
@@ -2060,7 +2064,8 @@ void construct_baryon_grids(int snapshot, int local_ngals)
   float* sfr_histories_grid = run_globals.reion_grids.sfr_histories;
   float* xray_luminosity_grid = run_globals.reion_grids.xray_luminosity;
   float* xray_luminosity_histories_grid = run_globals.reion_grids.xray_luminosity_histories;
-  bool xray_luminosity_needed = USE_STOCHASTICITY || run_globals.params.physics.Flag_UseXrayMetallicity;
+  bool xray_luminosity_needed = USE_STOCHASTICITY || run_globals.params.physics.Flag_UseXrayMetallicity ||
+                                run_globals.params.physics.Flag_IMF_transition;
 #if USE_STOCHASTICITY
   // Recalibrate the X-ray field only when source recalibration is enabled and either noSFR treatment or X-ray scatter
   // modifies the source luminosities.
@@ -2282,6 +2287,10 @@ void construct_baryon_grids(int snapshot, int local_ngals)
 
           switch (prop) {
             case prop_stellar:
+              if (run_globals.params.physics.Flag_IMF_transition) {
+                buffer[ind] += (float)(imf_radiation_at(gal, snapshot).escaped_mass);
+                break;
+              }
 #if USE_STOCHASTICITY
               if (run_globals.params.physics.EscapeFracScatterDex > ABS_TOL ||
                   run_globals.params.physics.Flag_RemoveSFRScatter == 1) {
@@ -2346,6 +2355,10 @@ void construct_baryon_grids(int snapshot, int local_ngals)
 #endif
 
             case prop_weighted_sfr:
+              if (run_globals.params.physics.Flag_IMF_transition) {
+                buffer[ind] += (float)(imf_radiation_at(gal, snapshot).escaped_sfr);
+                break;
+              }
 #if USE_STOCHASTICITY
               if (run_globals.params.physics.EscapeFracScatterDex > ABS_TOL ||
                   run_globals.params.physics.Flag_RemoveSFRScatter == 1) {
@@ -2366,6 +2379,10 @@ void construct_baryon_grids(int snapshot, int local_ngals)
               break;
 
             case prop_xray_luminosity: {
+              if (run_globals.params.physics.Flag_IMF_transition) {
+                buffer[ind] += (float)(imf_radiation_at(gal, snapshot).lx / XRAY_LUMINOSITY_UNIT);
+                break;
+              }
               // The calibration target uses the physical SFR and no luminosity residual.
               double xray_target = calculate_galaxy_xray_luminosity(gal, sfr_timescale, 0.0);
               double xray_raw = xray_target;
@@ -2389,6 +2406,10 @@ void construct_baryon_grids(int snapshot, int local_ngals)
             }
 
             case prop_sfr: {
+              if (run_globals.params.physics.Flag_IMF_transition) {
+                buffer[ind] += (float)(imf_radiation_at(gal, snapshot).lyman_sfr);
+                break;
+              }
 #if USE_STOCHASTICITY
               double sfr_target = run_globals.params.Flag_InstantaneousSFR ? gal->Sfr : gal->GrossStellarMass;
               double sfr_raw = sfr_target;
@@ -2500,7 +2521,7 @@ void construct_baryon_grids(int snapshot, int local_ngals)
                 for (int iz = 0; iz < ReionGridDim; iz++) {
                   double val = (double)buffer[grid_index(ix, iy, iz, ReionGridDim, INDEX_REAL)];
                   CLAMP_NEGATIVE(val);
-                  if (!run_globals.params.Flag_InstantaneousSFR)
+                  if (!run_globals.params.Flag_InstantaneousSFR && !run_globals.params.physics.Flag_IMF_transition)
                     val /= sfr_timescale;
                   sfr_grid[grid_index(ix, iy, iz, ReionGridDim, INDEX_PADDED)] = (float)val;
                   sfr_histories_grid[grid_index(ix, iy, iz, ReionGridDim, INDEX_PADDED)] = (float)val;
@@ -2698,6 +2719,16 @@ void save_reion_input_grids(int snapshot)
             (float)((grids->sfr)[grid_index(ii, jj, kk, ReionGridDim, INDEX_PADDED)] * UnitMass_in_g / UnitTime_in_s *
                     SEC_PER_YEAR / SOLAR_MASS);
     write_grid_float("sfr", grid, file_id, fspace_id, memspace_id, dcpl_id);
+    if (run_globals.params.physics.Flag_IMF_transition) {
+      H5LTset_attribute_string(file_id, "sfr", "quantity", "912--1216 A photon rate in equivalent SFR units");
+      for (int ix = 0; ix < local_nix; ix++)
+        for (int iy = 0; iy < ReionGridDim; iy++)
+          for (int iz = 0; iz < ReionGridDim; iz++)
+            grid[grid_index(ix, iy, iz, ReionGridDim, INDEX_REAL)] =
+              grids->xray_luminosity[grid_index(ix, iy, iz, ReionGridDim, INDEX_PADDED)];
+      write_grid_float("IMFXray", grid, file_id, fspace_id, memspace_id, dcpl_id);
+      H5LTset_attribute_string(file_id, "IMFXray", "quantity", "escaping Pop II HMXB luminosity per cell [1e40 erg/s]");
+    }
 #if USE_MINI_HALOS
     for (int ii = 0; ii < local_nix; ii++)
       for (int jj = 0; jj < ReionGridDim; jj++)
@@ -2747,6 +2778,10 @@ void save_reion_input_grids(int snapshot)
           (float)((grids->weighted_sfr)[grid_index(ii, jj, kk, ReionGridDim, INDEX_PADDED)] * UnitMass_in_g /
                   UnitTime_in_s * SEC_PER_YEAR / SOLAR_MASS);
   write_grid_float("weighted_sfr", grid, file_id, fspace_id, memspace_id, dcpl_id);
+  if (run_globals.params.physics.Flag_IMF_transition) {
+    H5LTset_attribute_string(file_id, "weighted_sfr", "quantity", "escaped ionizing photon rate in equivalent SFR units");
+    H5LTset_attribute_string(file_id, "stars", "quantity", "cumulative escaped ionizing photons in equivalent formed mass");
+  }
 
 #if USE_MINI_HALOS
   for (int ii = 0; ii < local_nix; ii++)
@@ -2779,7 +2814,8 @@ void load_reion_sfr_grids(int snapshot_counter_backwards, float weight, const in
 {
   // Load the source histories used by ComputeTs.
   reion_grids_t* grids = &(run_globals.reion_grids);
-  bool xray_luminosity_needed = USE_STOCHASTICITY || run_globals.params.physics.Flag_UseXrayMetallicity;
+  bool xray_luminosity_needed = USE_STOCHASTICITY || run_globals.params.physics.Flag_UseXrayMetallicity ||
+                                run_globals.params.physics.Flag_IMF_transition;
   int ReionGridDim = run_globals.params.ReionGridDim;
   int local_nix = (int)(run_globals.reion_grids.slab_nix[run_globals.mpi_rank]);
   int local_n_complex = (int)(run_globals.reion_grids.slab_n_complex[run_globals.mpi_rank]);

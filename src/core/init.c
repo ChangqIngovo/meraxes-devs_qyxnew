@@ -9,6 +9,7 @@
 #include "init.h"
 #include "magnitudes.h"
 #include "meraxes.h"
+#include "imf_radiation.h"
 #include "misc_tools.h"
 #if USE_STOCHASTICITY
 #include "Stochasticity.h"
@@ -307,7 +308,9 @@ void init_meraxes()
   read_cooling_functions();
 
   // read in the stellar feedback tables
-  read_stellar_feedback_tables();
+  imf_radiation_init();
+  if (!run_globals.params.physics.Flag_IMF_transition)
+    read_stellar_feedback_tables();
 
 #ifdef USE_MINI_HALOS
   // initialize Pop III tables

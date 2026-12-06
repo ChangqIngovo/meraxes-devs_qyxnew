@@ -1,0 +1,8 @@
+{
+  "sfe": [0.15, 0.15],
+  "sfe_evolution": [0, 0],
+  "burstiness": [0, 0],
+  "f_x": [1, 1],
+  "absorption": [500, 500],
+  "f_esc": [0.15, 0.15]
+}
